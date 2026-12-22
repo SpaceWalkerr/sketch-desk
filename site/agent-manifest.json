@@ -1,0 +1,85 @@
+{
+  "brand": "Sketch Desk",
+  "networks": [
+    {
+      "name": "sketch_desk",
+      "front_man": "sketch_desk",
+      "hocon": "./sketch_desk.network.json",
+      "description": "Describe a system and the agents draw its architecture on a live whiteboard, review it for risks and give you a share link.",
+      "tags": [
+        "agentified-website",
+        "diagrams",
+        "system-design",
+        "whiteboard"
+      ],
+      "sample_queries": [
+        "Draw a URL shortener: users, a web app, a load balancer, an API, Redis and Postgres.",
+        "Add a Kafka queue between the API and a new analytics worker, and group the backend.",
+        "Review this design for single points of failure and pin the notes to the board.",
+        "Lay it out top to bottom and give me a share link.",
+        "Start a new blank board.",
+        "Can you write the backend code for this?"
+      ]
+    }
+  ],
+  "llm_router": {
+    "base_url": "https://api.otari.ai/api/v1",
+    "mock": false,
+    "byok_router": "https://api.otari.ai/api/v1"
+  },
+  "allowed_peers": [],
+  "peer_policy": {
+    "mode": "closed",
+    "deny_origins": [],
+    "note": "Local agents and page-local actions only. Other sites may call this network; it calls none."
+  },
+  "agent_mcp": {
+    "protocol": "nsdeploy-agent-mcp/v1",
+    "network": "sketch_desk",
+    "front_man": "sketch_desk",
+    "available": false,
+    "reason": "This is a static bundle; a public MCP facade requires an application host."
+  },
+  "theme": {
+    "primary": "#1d4ed8"
+  },
+  "linking": {
+    "protocol": "nsdeploy-link/v1",
+    "exports": [
+      {
+        "network": "sketch_desk",
+        "front_man": "sketch_desk",
+        "aliases": [
+          "sketch_desk"
+        ],
+        "url": "sketch_desk"
+      }
+    ],
+    "imports": [],
+    "link_updates": {
+      "mode": "browser-local"
+    }
+  },
+  "deployment": {
+    "mode": "static",
+    "self_contained_runtime": true,
+    "browser_mock": false,
+    "direct_byok": true,
+    "direct_mcp_requires_cors": true,
+    "public_mcp_facade": false
+  },
+  "actions": {
+    "version": 1,
+    "module": "./site-actions.js",
+    "bridge": "./bridge/action-bridge.html",
+    "agentTools": [
+      "get_board",
+      "apply_board_changes",
+      "auto_layout",
+      "set_review_notes",
+      "get_share_link",
+      "render_diagram",
+      "new_board"
+    ]
+  }
+}

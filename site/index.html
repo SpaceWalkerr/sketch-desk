@@ -1,0 +1,143 @@
+<!DOCTYPE html>
+<html lang="en">
+  <head>
+    <meta charset="utf-8">
+    <meta name="viewport" content="width=device-width, initial-scale=1">
+    <title>Sketch Desk: the whiteboard AI agents can draw on</title>
+    <meta name="description" content="Sketch Desk is an open agentic website: describe a system and its agents draw the architecture diagram on a live whiteboard, review it for risks, and share it as a link. Other agentic websites can call it to draw diagrams for their own visitors.">
+    <link rel="icon" href="favicon.svg" type="image/svg+xml">
+    <link rel="stylesheet" href="styles.css">
+    <script type="module" src="js/app.js"></script>
+    <script type="module" src="site.js"></script>
+  </head>
+  <body>
+    <header class="topbar">
+      <a class="brand" href="./" aria-label="Sketch Desk home">
+        <svg viewBox="0 0 32 32" width="28" height="28" aria-hidden="true"><rect x="2" y="4" width="28" height="22" rx="5" fill="#1e293b"/><rect x="7" y="10" width="7" height="5" rx="1.5" fill="#38bdf8"/><rect x="18" y="16" width="7" height="5" rx="1.5" fill="#fbbf24"/><path d="M14 12.5 C 17 12.5, 16 18.5, 18 18.5" stroke="#e2e8f0" stroke-width="1.5" fill="none"/></svg>
+        <span>Sketch Desk</span>
+      </a>
+      <nav aria-label="Main navigation">
+        <a href="#board-panel">Board</a>
+        <a href="#assistant">Ask the agents</a>
+        <a href="#how">How it works</a>
+        <a href="#builders">For agent builders</a>
+      </nav>
+    </header>
+
+    <main>
+      <section class="hero" aria-labelledby="hero-heading">
+        <h1 id="hero-heading">The whiteboard AI agents can draw on.</h1>
+        <p>Describe a system in plain words. Sketch Desk's agents draw the architecture on a live board, review it for single points of failure and missing pieces, and hand you a link. Drag, edit and export it yourself. Any other agentic website can ask Sketch Desk to draw for its visitors too.</p>
+      </section>
+
+      <div class="workspace">
+        <section id="board-panel" class="board-panel" aria-labelledby="board-heading">
+          <div class="board-head">
+            <h2 id="board-heading" class="visually-hidden">Board</h2>
+            <label class="title-field">
+              <span class="visually-hidden">Diagram title</span>
+              <input id="board-title" type="text" maxlength="80" autocomplete="off">
+            </label>
+            <span id="board-version" class="pill" title="Board version: it goes up with every change">v0</span>
+          </div>
+
+          <div class="toolbar" role="toolbar" aria-label="Board tools">
+            <div class="tool-group">
+              <label class="visually-hidden" for="new-kind">Kind of node to add</label>
+              <select id="new-kind"></select>
+              <button type="button" id="add-node">+ Add node</button>
+              <button type="button" id="connect" aria-pressed="false" title="Click two nodes to draw an arrow">Connect</button>
+            </div>
+            <div class="tool-group">
+              <button type="button" id="layout-lr" title="Auto-layout left to right">Layout →</button>
+              <button type="button" id="layout-tb" title="Auto-layout top to bottom">Layout ↓</button>
+              <button type="button" id="undo" title="Undo (Ctrl+Z)">Undo</button>
+              <button type="button" id="redo" title="Redo (Ctrl+Shift+Z)">Redo</button>
+            </div>
+            <div class="tool-group">
+              <button type="button" id="share">Copy share link</button>
+              <button type="button" id="export-svg">SVG</button>
+              <button type="button" id="export-png">PNG</button>
+              <button type="button" id="copy-mermaid">Mermaid</button>
+              <button type="button" id="new-board" class="danger">New board</button>
+            </div>
+          </div>
+
+          <div class="canvas-wrap">
+            <svg id="board-svg" role="img" aria-labelledby="board-title-live"></svg>
+            <p id="board-title-live" class="visually-hidden"></p>
+            <div id="empty-state" class="empty-state">
+              <p><strong>Empty board.</strong> Ask the agents to draw something, add nodes yourself, or start from an example:</p>
+              <div id="starters" class="starters"></div>
+            </div>
+          </div>
+          <p id="board-status" class="board-status" role="status"></p>
+
+          <div class="board-lower">
+            <form id="inspector" class="inspector" hidden>
+              <h3>Selected node</h3>
+              <label>Label <input id="node-label" type="text" maxlength="60" required></label>
+              <label>Kind <select id="node-kind"></select></label>
+              <label>Group <input id="node-group" type="text" maxlength="40" placeholder="e.g. Backend"></label>
+              <div class="inspector-actions">
+                <button type="submit">Save</button>
+                <button type="button" id="node-delete" class="danger">Delete node</button>
+              </div>
+              <p class="hint">Delete removes the node's arrows too. Undo brings them back.</p>
+            </form>
+            <section class="review" aria-labelledby="review-heading">
+              <h3 id="review-heading">Design review</h3>
+              <ol id="review-list" class="review-list"></ol>
+              <p id="review-empty" class="hint">No review yet. Ask the agents: “Review this design.”</p>
+            </section>
+          </div>
+        </section>
+
+        <section id="assistant" class="assistant" aria-labelledby="assistant-heading">
+          <h2 id="assistant-heading">Ask the agents</h2>
+          <p>Describe a system and the agents draw it here, change it, lay it out, review it and give you a share link.</p>
+          <p class="assistant-note">Your messages and this board go to the AI provider you choose in the settings below, with your own key. The page asks you before anything that cannot be undone.</p>
+          <p id="assistant-status" role="status">Connecting the assistant… If this message stays, the assistant could not load. You can still use the board directly.</p>
+          <div id="agent-app">
+            <div data-ns-slot="header"></div>
+            <div data-ns-slot="chat"></div>
+            <details class="agents-panel">
+              <summary>Agents and calls</summary>
+              <div data-ns-slot="agents"></div>
+            </details>
+            <div data-ns-slot="settings"></div>
+          </div>
+        </section>
+      </div>
+
+      <section id="how" class="how" aria-labelledby="how-heading">
+        <h2 id="how-heading">How it works</h2>
+        <div class="cards">
+          <article>
+            <h3>Agents that act on the page</h3>
+            <p>The <em>Sketch Desk</em> agent draws with the same functions as the toolbar: add, change and remove nodes and arrows, group them, lay them out. Nothing is a picture of a diagram: it is the real board, which you can keep editing.</p>
+          </article>
+          <article>
+            <h3>A reviewer that reads the board</h3>
+            <p>The <em>Design Reviewer</em> agent reads the live board and checks it for single points of failure, missing caches or queues, unclear data flow and security gaps. Its notes are pinned to the nodes they are about.</p>
+          </article>
+          <article>
+            <h3>Your model, your key, your browser</h3>
+            <p>The agents run in this tab. You pick the AI provider and key (Claude, OpenAI, Otari, OpenRouter, a local model…). Sketch Desk has no server and never sees your key. Share links carry the diagram in the link itself.</p>
+          </article>
+        </div>
+      </section>
+
+      <section id="builders" class="builders" aria-labelledby="builders-heading">
+        <h2 id="builders-heading">For agent builders: let your site draw diagrams</h2>
+        <p>Sketch Desk is an <a href="https://github.com/cognizant-ai-labs/agentic-web">open agentic website</a>. Add its network URL to your agent's <code>tools</code> and its origin to your <code>allowed_peers</code>, and your visitors' agents can ask it for a diagram. It runs in your visitor's browser, on your visitor's model, after they agree on a consent card, and answers with a link that opens the diagram here.</p>
+        <pre><code id="network-url">https://&lt;this site&gt;/sketch_desk</code></pre>
+        <p>Public files: <a href="agent-manifest.json">agent-manifest.json</a> · <a href="sketch_desk.network.json">sketch_desk.network.json</a> · <a href="links.json">links.json</a>. Shared with every site: one read, <code>render_diagram</code>, which turns nodes and arrows into a share link and Mermaid text. It sees nothing from this page.</p>
+      </section>
+    </main>
+
+    <footer class="footer">
+      <p>Sketch Desk by Suraj Nandan, for the Open Agentic Web Challenge. Built on the open agentic web browser runtime (Apache-2.0). No accounts, no tracking, no server.</p>
+    </footer>
+  </body>
+</html>

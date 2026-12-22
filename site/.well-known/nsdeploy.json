@@ -1,0 +1,17 @@
+{
+  "protocol": "nsdeploy-link/v1",
+  "exports": [
+    {
+      "network": "sketch_desk",
+      "front_man": "sketch_desk",
+      "aliases": [
+        "sketch_desk"
+      ],
+      "url": "sketch_desk"
+    }
+  ],
+  "imports": [],
+  "link_updates": {
+    "mode": "browser-local"
+  }
+}
