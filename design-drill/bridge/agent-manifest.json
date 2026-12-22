@@ -1,0 +1,10 @@
+{
+  "networks": [
+    {
+      "name": "design_drill"
+    }
+  ],
+  "actions": {
+    "version": 1
+  }
+}

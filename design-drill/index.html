@@ -1,0 +1,69 @@
+<!DOCTYPE html>
+<html lang="en">
+  <head>
+    <meta charset="utf-8">
+    <meta name="viewport" content="width=device-width, initial-scale=1">
+    <title>Design Drill: system design interview practice</title>
+    <meta name="description" content="Practise system design interview questions. An AI coach checks your answer against what interviewers look for, and asks Sketch Desk, another agentic website, to draw it as an editable diagram.">
+    <link rel="icon" href="favicon.svg" type="image/svg+xml">
+    <link rel="stylesheet" href="styles.css">
+    <script type="module" src="js/app.js"></script>
+    <script type="module" src="site.js"></script>
+  </head>
+  <body>
+    <header class="topbar">
+      <a class="brand" href="./">
+        <svg viewBox="0 0 32 32" width="26" height="26" aria-hidden="true"><rect x="2" y="2" width="28" height="28" rx="7" fill="#0f766e"/><path d="M9 11h14M9 16h9M9 21h11" stroke="#ecfeff" stroke-width="2.4" stroke-linecap="round"/><circle cx="23" cy="21" r="3" fill="#fbbf24"/></svg>
+        <span>Design Drill</span>
+      </a>
+      <span class="tagline">System design interview practice · draws with <a href="https://sketch-desk.vercel.app/" target="_blank" rel="noopener">Sketch Desk</a></span>
+    </header>
+
+    <main>
+      <nav class="picker" aria-label="Practice questions">
+        <div id="questions" class="q-chips"></div>
+      </nav>
+
+      <div class="layout">
+        <section class="question" aria-labelledby="q-title">
+          <span id="q-level" class="level"></span>
+          <h1 id="q-title"></h1>
+          <p id="q-prompt" class="prompt"></p>
+          <p class="scale"><strong>Scale:</strong> <span id="q-scale"></span></p>
+          <button type="button" id="reveal" class="link-button">Show what interviewers look for</button>
+          <ul id="q-checklist" class="checklist" hidden></ul>
+
+          <label class="notes-label" for="notes">Your answer <span class="hint">(components, data flow, trade-offs: rough notes are fine)</span></label>
+          <textarea id="notes" rows="9" maxlength="4000" placeholder="e.g. Clients → load balancer → stateless API. Codes from a counter, base62. Redis cache for hot codes, Postgres for code → URL. Click events to Kafka, a worker aggregates counts…"></textarea>
+          <div class="quick">
+            <button type="button" data-ask="What am I missing in my answer?">What am I missing?</button>
+            <button type="button" data-ask="Draw my answer with Sketch Desk." class="primary">Draw my answer with Sketch Desk</button>
+          </div>
+          <p id="drill-status" class="status" role="status"></p>
+
+          <h2 class="diagram-heading">Your diagram</h2>
+          <div id="diagram" class="diagram" aria-live="polite"></div>
+        </section>
+
+        <section id="coach" class="assistant" aria-labelledby="coach-heading">
+          <h2 id="coach-heading">Your coach</h2>
+          <p class="assistant-note">The coach runs in this tab on the AI provider and key you choose below. To draw, it asks <strong>Sketch Desk</strong>, another agentic website: you approve that on a card first, and Sketch Desk's agents then run here, on your key. It gets only the diagram request, never your notes or this chat.</p>
+          <p id="assistant-status" role="status">Connecting the coach… If this message stays, the coach could not load. You can still use the questions and notes.</p>
+          <div id="agent-app">
+            <div data-ns-slot="header"></div>
+            <div data-ns-slot="chat"></div>
+            <details class="agents-panel">
+              <summary>Agents and calls</summary>
+              <div data-ns-slot="agents"></div>
+            </details>
+            <div data-ns-slot="settings"></div>
+          </div>
+        </section>
+      </div>
+    </main>
+
+    <footer class="footer">
+      <p>Design Drill is a small companion site that shows two open agentic websites working together: its coach calls <a href="https://sketch-desk.vercel.app/">Sketch Desk</a>'s agent network from your browser. Public files: <a href="agent-manifest.json">agent-manifest.json</a> · <a href="design_drill.network.json">design_drill.network.json</a>. By Suraj Nandan, for the Open Agentic Web Challenge. No accounts, no tracking, no server.</p>
+    </footer>
+  </body>
+</html>

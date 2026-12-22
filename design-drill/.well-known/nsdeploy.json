@@ -1,0 +1,18 @@
+{
+  "protocol": "nsdeploy-link/v1",
+  "exports": [
+    {
+      "network": "design_drill",
+      "front_man": "drill_coach",
+      "aliases": [
+        "design_drill",
+        "drill_coach"
+      ],
+      "url": "design_drill"
+    }
+  ],
+  "imports": [],
+  "link_updates": {
+    "mode": "browser-local"
+  }
+}

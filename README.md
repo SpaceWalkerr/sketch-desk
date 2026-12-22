@@ -36,7 +36,8 @@ Sketch Desk is an **open agentic website** built for the
 | `site/agent-manifest.json` | The public manifest: networks, default router, peer policy, actions |
 | `site/bridge/bridge-actions.js` | The one read shared with every other agentic site: `render_diagram` |
 | `site/runtime/` | The open agentic web browser runtime, copied unchanged (Apache-2.0, see `site/runtime/LICENSE.txt`) |
-| `tests/` | Node tests for the board, layout, share links and diagram service |
+| `design-drill/` | Design Drill, the companion site on a second origin that calls Sketch Desk (see "Linked site") |
+| `tests/` | Node tests for the board, layout, share links, diagram service and Design Drill |
 | `REQUIREMENTS.md` | The challenge's requirements and what Stage 1 checks |
 | `SUBMISSION.md`, `VIDEO_SCRIPT.md` | The Devpost write-up draft and the demo video script |
 
@@ -74,6 +75,32 @@ Add the network URL to your agent's `tools` and Sketch Desk's origin to your `al
 After your visitor allows it on the consent card, Sketch Desk's network runs in your visitor's browser, on their
 model. It gets no board and no page: only the shared `render_diagram` read, which runs in a hidden frame on Sketch
 Desk's origin. It answers with a link that opens the diagram on Sketch Desk, plus Mermaid text.
+
+## Linked site: Design Drill (a second origin that calls Sketch Desk)
+
+**Live: https://design-drill-one.vercel.app/** · source: `design-drill/`
+
+Design Drill is a small system-design interview practice site. It has 8 practice questions, each with a checklist of
+what interviewers look for, a notes box and a coach agent (`drill_coach`). The coach compares the visitor's notes with
+the checklist, and when the visitor asks it to draw the answer, it calls Sketch Desk's network,
+`https://sketch-desk.vercel.app/sketch_desk`, as a partner tool.
+
+- **Consent card.** Before anything reaches Sketch Desk, the runtime shows a card naming "Sketch Desk" and its host, with
+  the first 140 characters of the request. **Always allow** skips the card for that host until the page is reloaded.
+- **What a request contains.** The diagram's title, its components and its arrows, in one or two sentences. The coach
+  is told never to put names, emails or other personal details in it. The runtime does not filter the request, so the
+  visitor checks it on the card.
+- **Where it runs.** Sketch Desk's network runs in Design Drill's tab, on the visitor's key, with only the one read
+  Sketch Desk's bridge shares (`render_diagram`, in a hidden frame on Sketch Desk's origin). A call costs more than the
+  card's token estimate.
+- **What comes back.** A share link that opens the diagram on Sketch Desk. The coach pins it to the question with
+  `pin_diagram`. The page decodes the link first and refuses one that does not open a diagram, so a link the model
+  copied with a mistake is never pinned.
+- **Its actions:** `get_drill_state` (read), `pick_question` and `pin_diagram` (writes the visitor can undo: switch back,
+  or Remove). It has no irreversible action. Its bridge shares nothing.
+- **Build and deploy.** `npm run build:drill` regenerates its network and discovery files. It is the Vercel project
+  `design-drill`, with Root Directory `design-drill`, so pushes to `main` deploy it from Git.
+- The judges' Stage 1 check passes on it too (22 Dec 2026), including P5: the page asks before it contacts a partner.
 
 ## Run it locally
 
@@ -123,7 +150,7 @@ npm run conformance:local
 `npm run build:network-check` only reports problems. `npm run serve` serves `site/` with the CORS headers partner sites need.
 `npm run conformance:local` runs the judges' check against that local server (it needs Chrome).
 
-Last result (22 Dec 2026, spec repo `a54a1e4`): **`Result: PASS`** on the local build and on https://sketch-desk.vercel.app/ (every check passes there, HTTPS included). S2 warned only because the local
+Last result (22 Dec 2026, spec repo `a54a1e4`, re-run after the Design Drill work): **`Result: PASS`** on the local build, on https://sketch-desk.vercel.app/ and on https://design-drill-one.vercel.app/ (every check passes there, HTTPS included). S2 warned only because the local
 server uses http, and the real-model request was skipped because no `CONFORMANCE_OTARI_API_KEY` was set.
 
 The same commands, spelled out:
