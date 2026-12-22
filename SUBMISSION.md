@@ -9,7 +9,7 @@
 **Site URL:** https://sketch-desk.vercel.app/
 **Network URL (for other agents):** https://sketch-desk.vercel.app/sketch_desk
 **Demo video:** `[YouTube link]`
-**Code:** `[GitHub repo link, if made public]`
+**Code:** https://github.com/SpaceWalkerr/sketch-desk
 
 ---
 
