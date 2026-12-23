@@ -6,7 +6,9 @@ import { Layout, NODE_W, NODE_H } from "./layout.js";
 import { Renderer, SEVERITY_COLOR } from "./render.js";
 import { Share } from "./share.js";
 import { DiagramService } from "./diagram-service.js";
-import { STARTERS } from "./starters.js";
+import { DesignChecks } from "./checks.js";
+import { Draft } from "./draft.js";
+import { PROMPTS, STARTERS } from "./starters.js";
 
 export class App {
   static page = null;
@@ -84,6 +86,31 @@ export class App {
     this.commit(before);
     this.render();
     return { ok: true, version: this.version, notes: this.board.notes.length };
+  }
+
+  /**
+   * Check the board against the fixed design rules. Changes nothing.
+   */
+  runDesignChecks() {
+    if (!this.board.nodes.length) {
+      return { ok: false, reason: "The board is empty, so there is nothing to check." };
+    }
+    return { ok: true, version: this.version, findings: DesignChecks.run(this.board) };
+  }
+
+  /**
+   * The Quick check button: run the fixed rules and pin what they find.
+   */
+  quickCheck() {
+    const checked = this.runDesignChecks();
+    if (!checked.ok) {
+      return checked;
+    }
+    if (!checked.findings.length) {
+      return { ok: true, message: "Quick check found nothing. It only knows common patterns, so ask the agents for a full review." };
+    }
+    const pinned = this.setReviewNotes(checked.findings.map(({ rule, ...note }) => note));
+    return pinned.ok ? { ok: true, message: `Quick check pinned ${pinned.notes} ${pinned.notes === 1 ? "note" : "notes"}. Undo removes them.` } : pinned;
   }
 
   /**
@@ -214,7 +241,14 @@ export class App {
       } else {
         this.say(`This share link could not be opened: ${made.reason}`);
       }
+    } else {
+      const draft = Draft.load();
+      if (draft) {
+        this.board = draft;
+        this.say("Your board from before the reload is back.");
+      }
     }
+    window.addEventListener("resize", () => this.fitHeight());
     this.render();
   }
 
@@ -245,16 +279,28 @@ export class App {
     document.querySelector("#redo").disabled = !this.redoStack.length;
     this.renderInspector();
     this.renderReview();
+    this.renderPrompts();
+    Draft.save(this.board);
   }
 
   /**
-   * Size the canvas to the diagram's shape, so a wide diagram is not drawn tiny.
+   * Size the canvas to the diagram's shape, so a wide diagram is not drawn tiny. Below
+   * the smallest readable scale the canvas grows past its frame, which then scrolls.
    */
   fitHeight() {
     const box = this.svg.viewBox.baseVal;
-    const width = this.svg.clientWidth || 800;
-    const ideal = this.board.nodes.length ? (width * box.height) / box.width : 520;
-    this.svg.style.height = `${Math.round(Math.min(680, Math.max(360, ideal)))}px`;
+    const frame = this.svg.parentElement.clientWidth || 800;
+    const narrow = window.innerWidth <= 760;
+    if (!this.board.nodes.length) {
+      this.svg.style.width = "100%";
+      this.svg.style.height = narrow ? "360px" : "520px";
+      return;
+    }
+    const least = narrow ? 0.6 : 0.45;
+    const width = Math.max(frame, Math.round(box.width * least));
+    const ideal = Math.min(680, Math.max(narrow ? 260 : 360, (width * box.height) / box.width));
+    this.svg.style.width = width > frame ? `${width}px` : "100%";
+    this.svg.style.height = `${Math.round(Math.max(ideal, box.height * least))}px`;
   }
 
   renderStarters() {
@@ -264,13 +310,43 @@ export class App {
       button.type = "button";
       button.textContent = starter.title;
       button.addEventListener("click", () => {
-        const result = this.applyBoardChanges({ title: starter.title, direction: starter.direction, add_nodes: starter.nodes, add_edges: starter.edges });
+        const result = this.applyBoardChanges({ title: starter.title, direction: window.innerWidth <= 760 ? "TB" : starter.direction, add_nodes: starter.nodes, add_edges: starter.edges });
         if (result.ok) {
           this.say(`Loaded the “${starter.title}” example. Undo removes it.`);
         }
       });
       box.append(button);
     }
+  }
+
+  /**
+   * Example requests above the chat. They fit the board: drawing when it is empty,
+   * changing and reviewing when it is not. A click fills the message box and sends nothing.
+   */
+  renderPrompts() {
+    const box = document.querySelector("#prompts");
+    const set = this.board.nodes.length ? "board" : "empty";
+    if (box.dataset.set === set) {
+      return;
+    }
+    box.dataset.set = set;
+    box.replaceChildren(...PROMPTS[set].map((prompt) => {
+      const button = document.createElement("button");
+      button.type = "button";
+      button.textContent = prompt.label;
+      button.title = prompt.text;
+      button.addEventListener("click", () => {
+        const input = document.querySelector("#ns-input");
+        if (!input) {
+          this.say("The assistant is not ready yet. Try again in a moment.");
+          return;
+        }
+        input.value = prompt.text;
+        input.dispatchEvent(new Event("input", { bubbles: true }));
+        input.focus();
+      });
+      return button;
+    }));
   }
 
   renderReview() {
@@ -339,6 +415,10 @@ export class App {
     on("#layout-tb", () => this.report(this.autoLayout("TB")));
     on("#undo", () => this.report(this.undo()));
     on("#redo", () => this.report(this.redo()));
+    on("#quick-check", () => {
+      const result = this.quickCheck();
+      this.report(result, result.message);
+    });
     on("#share", async () => {
       const link = await this.getShareLink();
       if (!link.ok) {

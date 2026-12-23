@@ -29,15 +29,17 @@ Sketch Desk is an **open agentic website** built for the
 | `site/js/render.js` | The SVG renderer, also used for SVG and PNG export |
 | `site/js/share.js` | Share links: the diagram is deflated and base64url-encoded into the link's `#b=` fragment |
 | `site/js/diagram-service.js` | The stateless `render_diagram` service that partner sites call |
+| `site/js/checks.js` | The fixed design rules behind Quick check and the reviewer agent (no AI) |
+| `site/js/draft.js` | Keeps the board through a reload, in the tab's `sessionStorage` |
 | `site/js/app.js` | The page object, `App.page`, which the toolbar and the agents both call |
-| `site/site-actions.js` | Registers the 7 site actions the agents use (`website_*` tools) |
+| `site/site-actions.js` | Registers the 8 site actions the agents use (`website_*` tools) |
 | `site/site.js` | Boots the runtime and shows the confirmation dialog for `new_board` |
 | `site/sketch_desk.hocon` | **The agent network** (source). The build turns it into `sketch_desk.network.json` |
 | `site/agent-manifest.json` | The public manifest: networks, default router, peer policy, actions |
 | `site/bridge/bridge-actions.js` | The one read shared with every other agentic site: `render_diagram` |
 | `site/runtime/` | The open agentic web browser runtime, copied unchanged (Apache-2.0, see `site/runtime/LICENSE.txt`) |
 | `design-drill/` | Design Drill, the companion site on a second origin that calls Sketch Desk (see "Linked site") |
-| `tests/` | Node tests for the board, layout, share links, diagram service and Design Drill |
+| `tests/` | Node tests for the board, layout, share links, diagram service, design rules, reload draft and Design Drill |
 | `REQUIREMENTS.md` | The challenge's requirements and what Stage 1 checks |
 | `SUBMISSION.md`, `VIDEO_SCRIPT.md` | The Devpost write-up draft and the demo video script |
 
@@ -48,7 +50,7 @@ Sketch Desk is an **open agentic website** built for the
 | Agent | Job | Tools |
 | --- | --- | --- |
 | `sketch_desk` (front agent) | Talks to the visitor, then draws, changes, lays out, shares and clears the board | `website_get_board`, `website_apply_board_changes`, `website_auto_layout`, `website_set_review_notes`, `website_get_share_link`, `website_render_diagram`, `website_new_board`, `design_reviewer` |
-| `design_reviewer` | Reads the live board and returns up to 8 findings: risks, suggestions and strengths | `website_get_board` |
+| `design_reviewer` | Reads the live board and returns up to 8 findings: risks, suggestions and strengths | `website_get_board`, `website_run_design_checks` |
 
 The site actions are:
 
@@ -58,6 +60,7 @@ The site actions are:
 | `apply_board_changes` | write | One all-or-nothing batch: title, direction, add, update or remove nodes and arrows, then layout |
 | `auto_layout` | write | Lays the board out left to right or top to bottom |
 | `set_review_notes` | write | Pins numbered review notes to nodes |
+| `run_design_checks` | read | Runs the fixed design rules on the board and returns up to 8 findings. It pins nothing |
 | `get_share_link` | read | A share link and Mermaid text for the board |
 | `render_diagram` | read | Nodes and arrows in, a share link and Mermaid text out. It changes no board. It is also shared with other sites |
 | `new_board` | **irreversible** | Clears the board **and its undo history**. The page asks the visitor first, showing what will be lost |
@@ -150,7 +153,7 @@ npm run conformance:local
 `npm run build:network-check` only reports problems. `npm run serve` serves `site/` with the CORS headers partner sites need.
 `npm run conformance:local` runs the judges' check against that local server (it needs Chrome).
 
-Last result (22 Dec 2026, spec repo `a54a1e4`, re-run after the Design Drill work): **`Result: PASS`** on the local build, on https://sketch-desk.vercel.app/ and on https://design-drill-one.vercel.app/ (every check passes there, HTTPS included). S2 warned only because the local
+Last result (23 Dec 2026, spec repo `6d14439`): **`Result: PASS`** on the local build, on https://sketch-desk.vercel.app/ and on https://design-drill-one.vercel.app/ (every check passes there, HTTPS included). S2 warned only because the local
 server uses http, and the real-model request was skipped because no `CONFORMANCE_OTARI_API_KEY` was set.
 
 The same commands, spelled out:
@@ -189,9 +192,11 @@ the conformance check.
 
 ## Limits
 
+- The design rules see only node kinds, arrows and a few words in database labels. They are a starting point, not a full review.
 - Static hosting only, with the reference runtime copied unchanged.
 - `write` actions run without asking first, as in the reference runtime. Every one can be undone on the page.
-- The board lives in the tab. Reloading clears it unless it was opened from a share link. Share links over about 12,000
+- The board lives in the tab. A reload keeps the board but not its undo history, and closing the tab
+  clears it: use a share link to keep it. Share links over about 12,000
   characters are refused (export SVG or PNG instead).
 - The LLM provider must allow browser (CORS) calls.
 - The network file, including the agents' instructions, is public by design.

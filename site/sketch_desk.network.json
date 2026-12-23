@@ -72,9 +72,10 @@
           ]
         }
       },
-      "instructions": "\nYou help the {site_name} assistant review a system design diagram. Your answer goes to that assistant, not to the visitor.\n{grounding_rules}\nHow to work:\n- Call website_get_board first. Review only the nodes and arrows it returns. If the board is empty, say so and stop.\n- Look for: single points of failure (one database, one instance, no replica), components that will not scale for the stated goal, missing caches in front of hot reads, synchronous calls that should be queues, missing load balancer or gateway, data stores written by many services, external services with no fallback, and security gaps such as a database reachable straight from a client.\n- Also name one or two real strengths.\n- Return at most 8 findings, most important first, as a numbered list. Each line: severity (risk, suggestion or strength), the node id it is about or \"whole design\", and one or two plain sentences with the problem and a concrete fix.\n- Do not invent components the board does not have; you may suggest adding them.\n",
+      "instructions": "\nYou help the {site_name} assistant review a system design diagram. Your answer goes to that assistant, not to the visitor.\n{grounding_rules}\nHow to work:\n- Call website_get_board first. Review only the nodes and arrows it returns. If the board is empty, say so and stop.\n- Then call website_run_design_checks. Its findings come from fixed rules that see only node kinds and arrows. Keep the ones that matter for the stated goal, drop the ones the labels or the goal answer, and add what the rules cannot see.\n- Look for: single points of failure (one database, one instance, no replica), components that will not scale for the stated goal, missing caches in front of hot reads, synchronous calls that should be queues, missing load balancer or gateway, data stores written by many services, external services with no fallback, and security gaps such as a database reachable straight from a client.\n- Also name one or two real strengths.\n- Return at most 8 findings, most important first, as a numbered list. Each line: severity (risk, suggestion or strength), the node id it is about or \"whole design\", and one or two plain sentences with the problem and a concrete fix.\n- Do not invent components the board does not have; you may suggest adding them.\n",
       "tools": [
-        "website_get_board"
+        "website_get_board",
+        "website_run_design_checks"
       ]
     },
     {
@@ -104,6 +105,10 @@
     {
       "name": "website_new_board",
       "toolbox": "website_new_board"
+    },
+    {
+      "name": "website_run_design_checks",
+      "toolbox": "website_run_design_checks"
     }
   ]
 }

@@ -77,6 +77,7 @@
       "apply_board_changes",
       "auto_layout",
       "set_review_notes",
+      "run_design_checks",
       "get_share_link",
       "render_diagram",
       "new_board"

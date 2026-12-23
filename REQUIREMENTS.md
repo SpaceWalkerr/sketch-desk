@@ -99,6 +99,18 @@ Judges may judge only from the description, images and video, so the video carri
 travel and booking, procurement/negotiation arenas, consumer-rights calculators. To stand out we need a clear real audience, a polished product
 experience and genuine cross-site use. Adding our site to that list by pull request is optional, and gives discoverability (ask Suraj first: it is publishing).
 
+## Updates since the first reading
+
+- 23 Dec 2026, spec repo `6d14439`: only `docs/agentic_websites.md` changed since `a54a1e4`. No spec change.
+- Dec 17 office hour FAQ (Devpost updates): Stage 1 checks only the submitted URL. Explain in the submission what each
+  partner site does. Judges read the form first, then the video, then the site, and can search entries by keyword.
+  Security and injection resistance "matter a lot", so describe the approach. Entries are grouped by use case, and
+  unique ones earn extra points. Judges bring their own key for any OpenAI-compatible endpoint.
+- The FAQ allows a voice-over tool, but says the official rules apply where they differ. The rules ask for the
+  entrant's own voice, so keep to that.
+- A no-key demo mode is allowed, but it must run the agent network instructions through the manifest's base URL.
+  Quick check is not that: it is a page feature with fixed rules, and we describe it that way.
+
 ## Support
 
 Spec issues and discussions on the GitHub repo; Devpost Discussions tab; Slack invite on the Resources page.

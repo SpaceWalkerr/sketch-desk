@@ -212,11 +212,11 @@ export class Renderer {
       el("rect", { x: node.x - 6, y: node.y - 6, width: NODE_W + 12, height: NODE_H + 12, rx: 16, fill: "none", stroke: connecting ? "#f59e0b" : "#2563eb", "stroke-width": 2.5, "stroke-dasharray": connecting ? "4 3" : undefined }, group);
     }
     Renderer.shape(group, node, { fill: kind.fill, stroke: kind.stroke, width: 1.6 });
-    const caption = el("text", { x: node.x + NODE_W / 2, y: node.y + (node.kind === "database" ? 26 : 20), "text-anchor": "middle", "font-size": 9.5, "font-weight": 700, "letter-spacing": "0.08em", fill: kind.stroke }, group);
+    const caption = el("text", { x: node.x + NODE_W / 2, y: node.y + (node.kind === "database" ? 29 : 20), "text-anchor": "middle", "font-size": 9.5, "font-weight": 700, "letter-spacing": "0.08em", fill: kind.stroke }, group);
     caption.textContent = kind.label.toUpperCase();
     const lines = wrap(node.label);
     lines.forEach((line, i) => {
-      const t = el("text", { x: node.x + NODE_W / 2, y: node.y + (lines.length === 1 ? 42 : 38) + i * 15 + (node.kind === "database" ? 4 : 0), "text-anchor": "middle", "font-size": 13.5, "font-weight": 600, fill: "#0f172a" }, group);
+      const t = el("text", { x: node.x + NODE_W / 2, y: node.y + (lines.length === 1 ? 42 : 38) + i * 15 + (node.kind === "database" ? 5 : 0), "text-anchor": "middle", "font-size": 13.5, "font-weight": 600, fill: "#0f172a" }, group);
       t.textContent = line;
     });
     const notes = board.notes.filter((n) => n.node === node.id);

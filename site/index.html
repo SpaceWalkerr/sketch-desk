@@ -64,7 +64,7 @@
           </div>
 
           <div class="canvas-wrap">
-            <svg id="board-svg" role="img" aria-labelledby="board-title-live"></svg>
+            <div class="canvas-scroll"><svg id="board-svg" role="img" aria-labelledby="board-title-live"></svg></div>
             <p id="board-title-live" class="visually-hidden"></p>
             <div id="empty-state" class="empty-state">
               <p><strong>Empty board.</strong> Ask the agents to draw something, add nodes yourself, or start from an example:</p>
@@ -86,9 +86,12 @@
               <p class="hint">Delete removes the node's arrows too. Undo brings them back.</p>
             </form>
             <section class="review" aria-labelledby="review-heading">
-              <h3 id="review-heading">Design review</h3>
+              <div class="review-head">
+                <h3 id="review-heading">Design review</h3>
+                <button type="button" id="quick-check" title="Checks the board against fixed design rules, with no AI. Replaces the notes shown here.">Quick check</button>
+              </div>
               <ol id="review-list" class="review-list"></ol>
-              <p id="review-empty" class="hint">No review yet. Ask the agents: “Review this design.”</p>
+              <p id="review-empty" class="hint">No review yet. <strong>Quick check</strong> looks for common problems with fixed rules, no AI key needed. For a full review, ask the agents: “Review this design.”</p>
             </section>
           </div>
         </section>
@@ -98,6 +101,7 @@
           <p>Describe a system and the agents draw it here, change it, lay it out, review it and give you a share link.</p>
           <p class="assistant-note">Your messages and this board go to the AI provider you choose in the settings below, with your own key. The page asks you before anything that cannot be undone.</p>
           <p id="assistant-status" role="status">Connecting the assistant… If this message stays, the assistant could not load. You can still use the board directly.</p>
+          <div id="prompts" class="prompts" role="group" aria-label="Example requests: a click fills the message box"></div>
           <div id="agent-app">
             <div data-ns-slot="header"></div>
             <div data-ns-slot="chat"></div>
@@ -119,7 +123,7 @@
           </article>
           <article>
             <h3>A reviewer that reads the board</h3>
-            <p>The <em>Design Reviewer</em> agent reads the live board and checks it for single points of failure, missing caches or queues, unclear data flow and security gaps. Its notes are pinned to the nodes they are about.</p>
+            <p>The <em>Design Reviewer</em> agent reads the live board and checks it for single points of failure, missing caches or queues, unclear data flow and security gaps. It starts from the same fixed rules as the Quick check button, then adds what rules cannot see. Its notes are pinned to the nodes they are about.</p>
           </article>
           <article>
             <h3>Your model, your key, your browser</h3>

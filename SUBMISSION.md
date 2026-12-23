@@ -34,6 +34,9 @@ and any other agent on the web could ask it for a diagram.
   what you asked for. The agent reads the live board first, so it keeps the edits you made by hand.
 - **Reviews the design.** A second agent, the Design Reviewer, reads the board and looks for single points of failure,
   missing caches or queues, scaling limits and security gaps. Its findings are pinned to the nodes as numbered badges.
+- **Checks a design with no AI key.** The Quick check button runs fixed rules on the board: single databases, clients that
+  reach a database directly, queues nobody reads, missing gateways and caches, blocking calls to outside services. The
+  Design Reviewer starts from the same findings, drops the ones that don't fit your goal, and adds what rules can't see.
 - **Shares without a server.** A share link carries the whole diagram in its URL fragment. You can also export SVG, PNG
   or Mermaid for GitHub, Notion or a report.
 - **Draws for other agentic websites.** Any open agentic website can add `…/sketch_desk` to its agent's tools. Once
@@ -52,15 +55,30 @@ then run in your tab, on your key, and send back a link, and Design Drill pins i
 the page decodes the link and checks that it really opens a diagram. If the model copied the link with a mistake, the
 page refuses it.
 
+## Who it's for
+
+I built it for students preparing for system design interviews and for developers writing design docs. Both need a
+diagram they can edit and defend, and someone to point out the weak spots. In a plain drawing tool you place every box
+yourself. Here you describe the system, fix what the agents got wrong and ask for a review.
+
+Other builders can use it too. If your agentic website needs an architecture diagram, add one network URL to your
+agent's tools. Both sites are in the challenge's directory of agentic websites, and the code is Apache-2.0.
+
+### Trying it
+
+You can load an example, drag nodes, run Quick check and copy a share link without a key. To use the agents, open **AI
+model settings** and connect Otari or OpenRouter, or paste a key for any OpenAI-compatible provider that allows browser
+calls. Then click one of the example requests above the chat and press Send.
+
 ## How we built it
 
 - **Open agentic web spec (MVP Profile 0.3).** The site publishes `agent-manifest.json` and a data-only Neuro SAN
   network (`sketch_desk.network.json`, built from `sketch_desk.hocon`), both with CORS. It ships the reference browser
   runtime, a chat interface and a settings panel where visitors bring their own key.
-- **Two agents.** `sketch_desk`, the front agent, and `design_reviewer`, a specialist that can read the board but not
-  change it.
-- **Seven site actions,** each registered with its effect. Three are reads (`get_board`, `get_share_link`,
-  `render_diagram`), three are writes you can undo (`apply_board_changes`, `auto_layout`, `set_review_notes`) and one
+- **Two agents.** `sketch_desk`, the front agent, and `design_reviewer`, a specialist that can read the board and run
+  the design rules but can't change anything.
+- **Eight site actions,** each registered with its effect. Four are reads (`get_board`, `run_design_checks`,
+  `get_share_link`, `render_diagram`), three are writes you can undo (`apply_board_changes`, `auto_layout`, `set_review_notes`) and one
   is irreversible (`new_board`). The agents call the same page functions as the toolbar, so there is one set of rules,
   one undo history and one version counter. An agent holding a stale version can't clear a board you just changed.
 - **All-or-nothing changes.** `apply_board_changes` checks the whole batch first. If anything is wrong it refuses with a
@@ -71,11 +89,22 @@ page refuses it.
   crossing reduction, a custom SVG renderer and deflate-compressed share links. Model calls go straight from the
   browser to the router the visitor picks: Claude through Anthropic's OpenAI-compatible endpoint, Otari (the default),
   OpenAI, OpenRouter or a local model.
-- **Tests.** 19 Node tests cover the board rules, the layout (no overlapping nodes), share-link round trips, the shared
+- **Tests.** 27 Node tests cover the board rules, the design rules, the layout (no overlapping nodes), share-link round trips, the shared
   service's schema and Design Drill's link check. The organisers' Stage 1 conformance check passes on both live sites
-  (22 Dec 2026): `Result: PASS. The files and the page meet the Stage 1 criteria.` That covers every file check and
+  (23 Dec 2026): `Result: PASS. The files and the page meet the Stage 1 criteria.` That covers every file check and
   the page checks: the page runs the network from the browser, the agents call a grounded site action, the
   irreversible action asks first, Design Drill asks before contacting Sketch Desk, and the key goes only to the router.
+
+## Security
+
+- Your key stays in your browser and goes only to the model provider you pick. The conformance check tests this.
+- The page renders board text as plain text, never as HTML, so a label in a shared diagram can't run code.
+- A shared diagram could still contain text aimed at the model. The agents are told to treat what they read from the
+  board as data. Instructions like that can fail, so the page limits the damage: writes can be undone, clearing the
+  board always asks you, and Sketch Desk's agents have no partner sites or outside tools to pass the board to.
+- Share links go through the same checks as any other change, with limits on the number of nodes and the length of text.
+- Partner sites get one action, `render_diagram`. It runs in a hidden frame with no board to read.
+- Design Drill asks before it contacts Sketch Desk and shows the start of the request.
 
 ## How it was updated during the hackathon
 
@@ -109,7 +138,7 @@ the model corrected itself instead of making a mess, and the same rules kept my 
 
 - Real-time multi-user boards, built on Whiteboard.ai's Yjs work and hosted outside the tab.
 - More diagram types: sequence diagrams, ER diagrams and C4 views.
-- Listing Sketch Desk in the agentic websites directory and the NANDA Index, so other agents can find it.
+- Listing Sketch Desk in the NANDA Index, so other agents can find it.
 
 ## Built with
 
@@ -125,12 +154,12 @@ If Suraj didn't use Otari, leave both fields empty on Devpost.
 ## Screenshots to upload (in `screenshots/`, 1440×900)
 
 1. `01-sketch-desk-board.png`: a URL shortener diagram on the board, opened from a share link.
-2. `02-review-notes.png`: numbered review badges on the nodes and the Design review list.
+2. `02-review-notes.png`: findings from Quick check, as numbered badges on the nodes and in the Design review list.
 3. `03-new-board-dialog.png`: the "Start a new board?" dialog, listing what will be lost.
 4. `05-design-drill-pinned.png`: Design Drill with an answer in the notes and a Sketch Desk diagram pinned to the
    question.
 5. `00-sketch-desk-home.png`: the empty board with its example starters (optional).
 
-Screenshots 2–4 show the page state the agents produce, set through the same page functions they call, because no
-model key was available when they were taken. The review text in screenshot 2 was written for the screenshot. If
-Suraj records a real run for the video, a frame from it can replace screenshot 2.
+Screenshot 2 is real output from Quick check, which uses fixed rules and no model. Screenshots 3 and 4 show the page state
+the agents produce, set through the same page functions they call, because no model key was available when they were
+taken. A frame from Suraj's recorded run can replace any of them.

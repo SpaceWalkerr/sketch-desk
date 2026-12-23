@@ -14,6 +14,7 @@ class SiteActions {
     actions.register(SiteActions.applyBoardChanges());
     actions.register(SiteActions.autoLayout());
     actions.register(SiteActions.setReviewNotes());
+    actions.register(SiteActions.runDesignChecks());
     actions.register(SiteActions.getShareLink());
     actions.register(SiteActions.renderDiagram());
     actions.register(SiteActions.newBoard());
@@ -118,6 +119,16 @@ class SiteActions {
         },
       },
       execute: (args) => App.page.setReviewNotes(args.notes),
+    };
+  }
+
+  static runDesignChecks() {
+    return {
+      name: "run_design_checks",
+      description: "Check the live board against fixed system design rules: single databases, clients reaching a database directly, queues nobody reads, missing gateway or cache, blocking calls to outside services, shared databases and unconnected nodes. Returns up to 8 findings, each with its rule, severity, node id and text. The rules see only node kinds and arrows, not the visitor's goal. Pins nothing and changes nothing.",
+      effect: "read",
+      inputSchema: { type: "object", properties: {}, additionalProperties: false },
+      execute: () => App.page.runDesignChecks(),
     };
   }
 

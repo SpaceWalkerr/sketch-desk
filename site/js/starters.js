@@ -1,3 +1,18 @@
+// Example requests above the chat, for an empty board and for one with a diagram.
+export const PROMPTS = {
+  empty: [
+    { label: "Draw a URL shortener", text: "Draw a URL shortener: users, a web app, a load balancer, an API, Redis and Postgres." },
+    { label: "Draw a chat app", text: "Draw a chat app for 1 million users: mobile clients, a WebSocket gateway, a message service, Kafka, Cassandra and push notifications." },
+    { label: "Draw my project", text: "Help me draw my project. Ask me what it does and what it is built with, then draw it." },
+  ],
+  board: [
+    { label: "Review for failures", text: "Review this design for single points of failure and pin the notes to the board." },
+    { label: "Scale it 10x", text: "What breaks first at 10 times the traffic? Suggest the change, then ask me before you draw it." },
+    { label: "Explain it", text: "Explain this design step by step, following one request from the user to the data." },
+    { label: "Share link", text: "Give me a share link and the Mermaid text for this diagram." },
+  ],
+};
+
 // Example boards the empty state offers. They load through the same applyBoardChanges as
 // everything else, so Undo removes them.
 export const STARTERS = [

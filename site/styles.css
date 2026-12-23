@@ -12,7 +12,7 @@
 }
 
 * { box-sizing: border-box; }
-html { scroll-behavior: smooth; }
+html { scroll-behavior: smooth; scroll-padding-top: 72px; }
 body { margin: 0; font: 15px/1.55 var(--font); color: var(--ink); background: var(--bg); }
 a { color: var(--brand); }
 code, pre { font-family: ui-monospace, SFMono-Regular, Menlo, monospace; font-size: 13px; }
@@ -55,7 +55,10 @@ button, select, input { font: inherit; }
   background-color: #fbfcfe;
   background-image: radial-gradient(#d5dbe6 1px, transparent 1px);
   background-size: 18px 18px; }
-#board-svg { display: block; width: 100%; height: 520px; touch-action: none; }
+#board-svg { display: block; width: 100%; height: 520px; }
+/* Touch scrolls the page and a wide board. Only a node takes the finger, to be dragged. */
+#board-svg [data-node] { touch-action: none; }
+.canvas-scroll { overflow-x: auto; }
 #board-svg [data-node]:focus { outline: none; }
 #board-svg [data-node]:focus-visible > :first-child { stroke: #2563eb; stroke-width: 3; }
 .empty-state { position: absolute; inset: 0; display: grid; place-content: center; text-align: center; padding: 24px; color: var(--muted); pointer-events: none; }
@@ -74,6 +77,8 @@ button, select, input { font: inherit; }
 .hint { font-size: 12.5px; color: var(--muted); margin: 4px 0 0; }
 .review { min-width: 0; grid-column: 2; }
 .inspector[hidden] + .review { grid-column: 1 / -1; }
+.review-head { display: flex; align-items: center; justify-content: space-between; gap: 10px; margin-bottom: 8px; }
+.review-head h3 { margin: 0; }
 .review-list { list-style: none; margin: 0; padding: 0; display: grid; gap: 6px; }
 .note { display: grid; grid-template-columns: auto 1fr; gap: 10px; align-items: baseline; padding: 8px 10px; border-radius: 10px; background: #f8fafc; border-left: 4px solid var(--sev); font-size: 14px; }
 .note[tabindex] { cursor: pointer; }
@@ -85,6 +90,10 @@ button, select, input { font: inherit; }
 .assistant > p { margin: 0 0 6px; color: var(--muted); font-size: 14px; }
 .assistant .assistant-note { font-size: 12.5px; }
 #assistant-status { font-size: 13px; color: #92400e; background: #fffbeb; border-radius: 8px; padding: 6px 10px; }
+.prompts { display: flex; flex-wrap: wrap; gap: 6px; margin: 8px 0; }
+.prompts button { border: 1px solid #bfdbfe; background: #eff6ff; color: #1e40af; border-radius: 999px; padding: 5px 12px; font-size: 13px; cursor: pointer; }
+.prompts button:hover { background: #dbeafe; }
+.prompts button:focus-visible { outline: 2px solid var(--brand); outline-offset: 2px; }
 .agents-panel { margin-top: 8px; font-size: 13px; }
 .agents-panel summary { cursor: pointer; color: var(--muted); }
 
@@ -151,7 +160,12 @@ body > dialog button { margin-right: 8px; }
   main { padding: 0 14px 32px; }
   .topbar { padding: 10px 14px; }
   .topbar nav { display: none; }
-  #board-svg { height: 420px; }
+  .hero { padding: 24px 0 16px; }
+  .hero p { font-size: 16px; }
+  .board-panel, .assistant { padding: 12px; }
+  .board-panel button, .board-panel select, .prompts button { min-height: 40px; }
+  .empty-state { padding: 12px; }
+  #agent-app.ns-composed-app [data-ns-slot="chat"] { height: min(560px, 75vh); }
   .board-lower, .cards { grid-template-columns: 1fr; }
   .review { grid-column: 1; }
   .tool-group { border-right: 0; padding-right: 0; }
