@@ -101,6 +101,8 @@ experience and genuine cross-site use. Adding our site to that list by pull requ
 
 ## Updates since the first reading
 
+- 24 Dec 2026, spec repo `287d599`: again only `docs/agentic_websites.md` changed. No spec change, and the runtime
+  copies match upstream. No new Devpost update.
 - 23 Dec 2026, spec repo `6d14439`: only `docs/agentic_websites.md` changed since `a54a1e4`. No spec change.
 - Dec 17 office hour FAQ (Devpost updates): Stage 1 checks only the submitted URL. Explain in the submission what each
   partner site does. Judges read the form first, then the video, then the site, and can search entries by keyword.

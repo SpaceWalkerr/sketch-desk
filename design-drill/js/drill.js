@@ -2,6 +2,11 @@
 // question, and the diagram link pinned to each question. The page (app.js), the site
 // actions and the Node tests all use this one class.
 
+// Copies of Sketch Desk's own modules (npm run copy:sketch), so a link is decoded and
+// checked here by the same rules as on Sketch Desk.
+import { Board } from "./sketch-desk/board.js";
+import { Share } from "./sketch-desk/share.js";
+
 /**
  * The only site whose diagram links the page pins: Sketch Desk's page, with the whole
  * diagram in the link's #b= fragment.
@@ -208,10 +213,12 @@ export class Drill {
 
   /**
    * Check that a link opens a diagram on Sketch Desk. It must be Sketch Desk's page with a
-   * #b= fragment that decodes to a diagram, so a link the model copied wrongly is refused.
+   * #b= fragment that decodes to a diagram and passes the board's own rules, so a link the
+   * model copied wrongly is refused.
    *
    * :param url: The link.
-   * :return: A promise of {ok: true, nodes, edges, title} or {ok: false, reason, field}.
+   * :return: A promise of {ok: true, board, nodes, edges, title, labels} or {ok: false,
+   *   reason, field}.
    */
   static async checkLink(url) {
     const value = String(url ?? "").trim();
@@ -221,16 +228,14 @@ export class Drill {
     if (value.length > LIMITS.link) {
       return { ok: false, reason: "That link is too long to be a Sketch Desk diagram link.", field: "url" };
     }
-    try {
-      const bytes = await Drill.inflate(Drill.unbase64url(value.slice(LINK_PREFIX.length)));
-      const packed = JSON.parse(new TextDecoder().decode(bytes));
-      if (packed.v !== 1 || !Array.isArray(packed.n) || !Array.isArray(packed.e) || packed.n.length === 0) {
-        throw new Error("not a diagram");
-      }
-      return { ok: true, title: String(packed.t || "Diagram"), nodes: packed.n.length, edges: packed.e.length, labels: packed.n.map((n) => String(n[1])) };
-    } catch {
+    const fragment = value.slice(LINK_PREFIX.length);
+    const data = /^[A-Za-z0-9_-]+$/.test(fragment) ? await Share.read(Share.PREFIX + fragment) : null;
+    const made = data ? Board.fromData(data) : null;
+    if (!made?.ok || !made.board.nodes.length) {
       return { ok: false, reason: "That link does not open a diagram: it was probably copied with a change. Copy the share link from Sketch Desk's answer exactly, character for character.", field: "url" };
     }
+    const board = made.board;
+    return { ok: true, board, title: board.title, nodes: board.nodes.length, edges: board.edges.length, labels: board.nodes.map((n) => n.label) };
   }
 
   /**
@@ -245,13 +250,7 @@ export class Drill {
     if (!check.ok) {
       return check;
     }
-    const diagram = {
-      url: String(url).trim(),
-      title: check.title.slice(0, LIMITS.title),
-      nodes: check.nodes,
-      edges: check.edges,
-      labels: check.labels,
-    };
+    const diagram = Drill.entry(url, check);
     const list = this.diagrams[this.current] || [];
     if (list.some((d) => d.url === diagram.url)) {
       return { ok: true, version: this.version, diagram: { title: diagram.title, nodes: diagram.nodes, edges: diagram.edges }, already_pinned: true };
@@ -271,16 +270,53 @@ export class Drill {
     return { ok: true, version: this.version };
   }
 
-  static async inflate(bytes) {
-    const stream = new Blob([bytes]).stream().pipeThrough(new DecompressionStream("deflate-raw"));
-    return new Uint8Array(await new Response(stream).arrayBuffer());
+  /**
+   * What the page and the coach keep about one checked link.
+   */
+  static entry(url, check) {
+    return {
+      url: String(url).trim(),
+      title: check.title.slice(0, LIMITS.title),
+      nodes: check.nodes,
+      edges: check.edges,
+      labels: check.labels,
+    };
   }
 
-  static unbase64url(text) {
-    if (!/^[A-Za-z0-9_-]+$/.test(text)) {
-      throw new Error("not base64url");
+  /**
+   * The state a reload needs, as plain JSON data: diagrams are kept as their links only.
+   */
+  toDraft() {
+    const diagrams = Object.entries(this.diagrams).map(([id, list]) => [id, list.map((d) => d.url)]);
+    return { current: this.current, notes: { ...this.notes }, diagrams: Object.fromEntries(diagrams) };
+  }
+
+  /**
+   * Bring back a draft made by toDraft(). Notes return at once. Each diagram link is
+   * decoded and checked again first, like a new one.
+   *
+   * :param draft: The saved draft. Anything unknown or invalid in it is skipped.
+   * :return: A promise that settles when the diagrams are back.
+   */
+  async restore(draft) {
+    if (Drill.question(draft?.current)) {
+      this.current = draft.current;
     }
-    const binary = atob(text.replace(/-/g, "+").replace(/_/g, "/"));
-    return Uint8Array.from(binary, (c) => c.charCodeAt(0));
+    for (const id of QUESTION_IDS) {
+      const text = draft?.notes?.[id];
+      if (typeof text === "string" && text.length <= LIMITS.notes) {
+        this.notes[id] = text;
+      }
+    }
+    for (const id of QUESTION_IDS) {
+      const urls = Array.isArray(draft?.diagrams?.[id]) ? draft.diagrams[id] : [];
+      const checks = await Promise.all(urls.map((url) => Drill.checkLink(url)));
+      const kept = urls.map((url, i) => (checks[i].ok ? Drill.entry(url, checks[i]) : null)).filter(Boolean);
+      if (kept.length) {
+        // A diagram pinned while these were being checked is newer, so it stays last.
+        const added = (this.diagrams[id] || []).filter((d) => !kept.some((k) => k.url === d.url));
+        this.diagrams[id] = [...kept, ...added];
+      }
+    }
   }
 }

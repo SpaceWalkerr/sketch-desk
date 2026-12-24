@@ -2,6 +2,7 @@
 // so styles are attributes, not page CSS.
 import { KINDS } from "./board.js";
 import { NODE_W, NODE_H } from "./layout.js";
+import { Route } from "./route.js";
 
 const SVG = "http://www.w3.org/2000/svg";
 const FONT = "Inter, ui-sans-serif, system-ui, -apple-system, 'Segoe UI', sans-serif";
@@ -63,6 +64,15 @@ export class Renderer {
       maxX = Math.max(maxX, n.x + NODE_W);
       maxY = Math.max(maxY, n.y + NODE_H);
     }
+    // An arrow that bends around a box can run outside all of them.
+    for (const edge of board.edges || []) {
+      for (const p of Route.samples(Route.curve(board, edge))) {
+        minX = Math.min(minX, p.x);
+        minY = Math.min(minY, p.y);
+        maxX = Math.max(maxX, p.x);
+        maxY = Math.max(maxY, p.y);
+      }
+    }
     const pad = Renderer.PAD + 24;
     return { x: minX - pad, y: minY - pad - 10, w: maxX - minX + pad * 2, h: maxY - minY + pad * 2 + 10 };
   }
@@ -114,30 +124,8 @@ export class Renderer {
     });
   }
 
-  /**
-   * The point where an arrow leaves or enters a node, on the side facing the other node.
-   */
-  static port(node, other) {
-    const cx = node.x + NODE_W / 2;
-    const cy = node.y + NODE_H / 2;
-    const ox = other.x + NODE_W / 2;
-    const oy = other.y + NODE_H / 2;
-    const dx = ox - cx;
-    const dy = oy - cy;
-    if (Math.abs(dx) * NODE_H > Math.abs(dy) * NODE_W) {
-      return { x: dx > 0 ? node.x + NODE_W : node.x, y: cy, nx: Math.sign(dx), ny: 0 };
-    }
-    return { x: cx, y: dy > 0 ? node.y + NODE_H : node.y, nx: 0, ny: Math.sign(dy) || 1 };
-  }
-
   static drawEdge(layer, board, edge) {
-    const from = board.node(edge.from);
-    const to = board.node(edge.to);
-    const a = Renderer.port(from, to);
-    const z = Renderer.port(to, from);
-    const reach = Math.max(40, Math.hypot(z.x - a.x, z.y - a.y) / 3);
-    const c1 = { x: a.x + a.nx * reach, y: a.y + a.ny * reach };
-    const c2 = { x: z.x + z.nx * reach, y: z.y + z.ny * reach };
+    const { a, c1, c2, z } = Route.curve(board, edge);
     const group = el("g", { "data-edge": `${edge.from}->${edge.to}` }, layer);
     el("path", {
       d: `M ${a.x} ${a.y} C ${c1.x} ${c1.y}, ${c2.x} ${c2.y}, ${z.x} ${z.y}`,

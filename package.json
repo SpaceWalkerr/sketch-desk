@@ -14,6 +14,7 @@
     "conformance:local": "node \"$AGENTIC_WEB/conformance/check_site.mjs\" http://127.0.0.1:8090/ --local-site",
     "build:network": "node \"$AGENTIC_WEB/skills/agentify-website/scripts/build_network.mjs\" site/sketch_desk.hocon --manifest site/agent-manifest.json",
     "build:network-check": "node \"$AGENTIC_WEB/skills/agentify-website/scripts/build_network.mjs\" site/sketch_desk.hocon --manifest site/agent-manifest.json --check",
+    "copy:sketch": "cp site/js/board.js site/js/layout.js site/js/render.js site/js/route.js site/js/share.js design-drill/js/sketch-desk/",
     "build:drill": "node \"$AGENTIC_WEB/skills/agentify-website/scripts/build_network.mjs\" design-drill/design_drill.hocon --manifest design-drill/agent-manifest.json",
     "serve:drill": "node \"$AGENTIC_WEB/skills/agentify-website/scripts/serve_site.mjs\" design-drill --host 127.0.0.1 --port 8091"
   }

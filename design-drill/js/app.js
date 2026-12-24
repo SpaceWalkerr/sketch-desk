@@ -2,6 +2,9 @@
 // coach's site actions (site-actions.js) all call the same App.page, so they share one
 // state and one version counter.
 import { Drill, QUESTIONS, SKETCH_DESK } from "./drill.js";
+import { Renderer } from "./sketch-desk/render.js";
+
+const DRAFT_KEY = "design-drill-draft";
 
 export class App {
   static page = null;
@@ -20,23 +23,59 @@ export class App {
   pickQuestion(id) {
     const result = this.drill.pick(id);
     if (result.ok) {
+      this.saveDraft();
       this.render();
     }
     return result;
   }
 
   setNotes(text) {
-    return this.drill.setNotes(text);
+    const result = this.drill.setNotes(text);
+    if (result.ok) {
+      this.saveDraft();
+    }
+    return result;
   }
 
   async pinDiagram(url) {
     const result = await this.drill.pinDiagram(url);
     if (result.ok) {
+      this.saveDraft();
       this.renderDiagram();
       this.renderPicker();
       this.flash("Diagram pinned to this question.");
     }
     return result;
+  }
+
+  // ----------------------------------------------------------- the draft
+
+  /**
+   * Keep notes and diagrams through a reload, in this tab's sessionStorage. They never
+   * leave the browser, and closing the tab removes them.
+   */
+  saveDraft() {
+    try {
+      sessionStorage.setItem(DRAFT_KEY, JSON.stringify(this.drill.toDraft()));
+    } catch {
+      // Storage can be full or blocked. The page still works, without the draft.
+    }
+  }
+
+  loadDraft() {
+    let draft = null;
+    try {
+      draft = JSON.parse(sessionStorage.getItem(DRAFT_KEY));
+    } catch {
+      // No readable draft: start fresh.
+    }
+    if (draft) {
+      // restore() brings notes back at once, and diagrams after their links are checked.
+      this.drill.restore(draft).then(() => {
+        this.renderDiagram();
+        this.renderPicker();
+      });
+    }
   }
 
   // ------------------------------------------------------------- the page
@@ -66,6 +105,7 @@ export class App {
     document.querySelectorAll("[data-ask]").forEach((button) => {
       button.addEventListener("click", () => this.ask(button.dataset.ask));
     });
+    this.loadDraft();
     this.render();
   }
 
@@ -151,12 +191,41 @@ export class App {
       remove.textContent = "Remove";
       remove.addEventListener("click", () => {
         this.drill.unpinDiagram(d.url);
+        this.saveDraft();
         this.renderDiagram();
         this.renderPicker();
       });
       card.append(title, meta, open, remove);
+      if (index === 0) {
+        const picture = document.createElement("a");
+        picture.className = "preview";
+        picture.href = d.url;
+        picture.target = "_blank";
+        picture.rel = "noopener";
+        picture.setAttribute("aria-label", `Open "${d.title}" on Sketch Desk`);
+        card.append(picture);
+        this.drawPreview(picture, d.url);
+      }
       box.append(card);
     });
+  }
+
+  /**
+   * Draw the diagram a link holds, from the link itself: nothing is fetched. The page's
+   * styles get a readable width, so a phone scrolls it instead of shrinking it.
+   */
+  async drawPreview(box, url) {
+    const check = await Drill.checkLink(url);
+    if (!check.ok) {
+      box.remove();
+      return;
+    }
+    const svg = document.createElementNS("http://www.w3.org/2000/svg", "svg");
+    svg.setAttribute("aria-hidden", "true");
+    Renderer.draw(svg, check.board, { exporting: true });
+    const { w } = Renderer.bounds(check.board);
+    svg.style.setProperty("--readable", `${Math.round(Math.min(w, 1400) * 0.6)}px`);
+    box.append(svg);
   }
 
   flash(text) {

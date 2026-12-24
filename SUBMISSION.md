@@ -51,9 +51,9 @@ To show the cross-site part working, I built Design Drill, a small interview-pra
 has 8 system design questions, from a URL shortener to video streaming. Each one comes with a checklist of what
 interviewers look for. You write your answer in a notes box and the coach agent tells you what you're missing. Ask it
 to draw your answer and it calls Sketch Desk's network. The consent card names Sketch Desk first. Sketch Desk's agents
-then run in your tab, on your key, and send back a link, and Design Drill pins it beside the question. Before pinning,
-the page decodes the link and checks that it really opens a diagram. If the model copied the link with a mistake, the
-page refuses it.
+then run in your tab, on your key, and send back a link. Design Drill decodes the link, checks it against Sketch Desk's
+own board rules and draws the diagram under your answer. If the model copied the link with a mistake, the page refuses
+it. Your notes and diagrams survive a reload and are gone when you close the tab.
 
 ## Who it's for
 
@@ -89,9 +89,9 @@ calls. Then click one of the example requests above the chat and press Send.
   crossing reduction, a custom SVG renderer and deflate-compressed share links. Model calls go straight from the
   browser to the router the visitor picks: Claude through Anthropic's OpenAI-compatible endpoint, Otari (the default),
   OpenAI, OpenRouter or a local model.
-- **Tests.** 27 Node tests cover the board rules, the design rules, the layout (no overlapping nodes), share-link round trips, the shared
+- **Tests.** 34 Node tests cover the board rules, the design rules, the layout (no overlapping nodes), arrow routing, share-link round trips, the shared
   service's schema and Design Drill's link check. The organisers' Stage 1 conformance check passes on both live sites
-  (23 Dec 2026): `Result: PASS. The files and the page meet the Stage 1 criteria.` That covers every file check and
+  (24 Dec 2026): `Result: PASS. The files and the page meet the Stage 1 criteria.` That covers every file check and
   the page checks: the page runs the network from the browser, the agents call a grounded site action, the
   irreversible action asks first, Design Drill asks before contacting Sketch Desk, and the key goes only to the router.
 
@@ -117,7 +117,8 @@ model, layout, renderer, agent network, site actions and Design Drill are all ne
 - Getting a model to draw well. Typed node kinds, rules for short labels and a single batched change call gave much
   cleaner diagrams than letting the model place boxes one at a time.
 - Layout. LLMs are bad at coordinates, so the agents never send positions. The page lays out the graph itself,
-  breaking cycles and reordering layers to cut down crossings.
+  breaking cycles and reordering layers to cut down crossings. Arrows bend around boxes they only pass, because an
+  arrow running behind a box looks as if it stops there.
 - Being callable with no page. A partner site's visitor has no Sketch Desk board, so the same network works in two
   modes. When another site calls it, it draws with the stateless `render_diagram` and answers with a link.
 - Passing a link through two models. The share link goes from Sketch Desk's agent to Design Drill's agent to the page.
@@ -156,8 +157,7 @@ If Suraj didn't use Otari, leave both fields empty on Devpost.
 1. `01-sketch-desk-board.png`: a URL shortener diagram on the board, opened from a share link.
 2. `02-review-notes.png`: findings from Quick check, as numbered badges on the nodes and in the Design review list.
 3. `03-new-board-dialog.png`: the "Start a new board?" dialog, listing what will be lost.
-4. `05-design-drill-pinned.png`: Design Drill with an answer in the notes and a Sketch Desk diagram pinned to the
-   question.
+4. `05-design-drill-pinned.png`: Design Drill with an answer in the notes and a Sketch Desk diagram drawn under it.
 5. `00-sketch-desk-home.png`: the empty board with its example starters (optional).
 
 Screenshot 2 is real output from Quick check, which uses fixed rules and no model. Screenshots 3 and 4 show the page state

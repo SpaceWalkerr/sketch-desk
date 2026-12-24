@@ -5,6 +5,7 @@ import assert from "node:assert/strict";
 import { readFileSync } from "node:fs";
 import { Drill, QUESTIONS, QUESTION_IDS, LINK_PREFIX, SKETCH_DESK, LIMITS } from "../design-drill/js/drill.js";
 import { DiagramService } from "../site/js/diagram-service.js";
+import { Share } from "../site/js/share.js";
 
 async function sketchDeskLink() {
   const made = await DiagramService.render({
@@ -91,6 +92,43 @@ test("pinning a second diagram keeps the first, and Remove takes one away", asyn
   assert.equal(drill.describe().earlier_diagrams, 1);
   drill.unpinDiagram(made.share_url);
   assert.equal(drill.describe().diagram.url, first);
+});
+
+test("a link whose data breaks the board's rules is refused", async () => {
+  const link = await Share.link({
+    title: "Bad", direction: "LR",
+    nodes: [{ id: "a", label: "A", kind: "service", x: 0, y: 0 }],
+    edges: [{ from: "a", to: "ghost" }],
+  }, SKETCH_DESK);
+  assert.equal(link.ok, true);
+  assert.equal((await new Drill().pinDiagram(link.url)).ok, false);
+});
+
+test("a reload brings back the question, notes and diagrams, and skips bad data", async () => {
+  const drill = new Drill();
+  const link = await sketchDeskLink();
+  drill.setNotes("LB, API, Redis");
+  await drill.pinDiagram(link);
+  drill.pick("chat-app");
+  const draft = JSON.parse(JSON.stringify(drill.toDraft()));
+  draft.notes.tetris = "unknown question";
+  draft.notes["news-feed"] = 42;
+  draft.diagrams["url-shortener"].push("https://evil.example/#b=abc");
+  const back = new Drill();
+  await back.restore(draft);
+  assert.equal(back.current, "chat-app");
+  assert.deepEqual(back.notes, { "url-shortener": "LB, API, Redis" });
+  assert.deepEqual(back.history("url-shortener").map((d) => d.url), [link]);
+  for (const junk of [null, 7, "x", { notes: null, diagrams: [] }]) {
+    await new Drill().restore(junk);
+  }
+});
+
+test("Design Drill's copies of Sketch Desk's modules match the originals", () => {
+  for (const name of ["board", "layout", "render", "route", "share"]) {
+    const read = (dir) => readFileSync(new URL(`../${dir}/${name}.js`, import.meta.url), "utf8");
+    assert.equal(read("design-drill/js/sketch-desk"), read("site/js"), `${name}.js differs: run npm run copy:sketch`);
+  }
 });
 
 test("the network calls Sketch Desk only through the declared partner URL", () => {

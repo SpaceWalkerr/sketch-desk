@@ -26,6 +26,7 @@ Sketch Desk is an **open agentic website** built for the
 | `site/index.html`, `site/styles.css` | The page: the board, its toolbar, the inspector, the review list and the assistant |
 | `site/js/board.js` | The board model and every rule (ids, kinds, limits, all-or-nothing batches, review notes, Mermaid export) |
 | `site/js/layout.js` | The layered auto-layout (left to right or top to bottom) |
+| `site/js/route.js` | Where arrows run: they bend around boxes in their way |
 | `site/js/render.js` | The SVG renderer, also used for SVG and PNG export |
 | `site/js/share.js` | Share links: the diagram is deflated and base64url-encoded into the link's `#b=` fragment |
 | `site/js/diagram-service.js` | The stateless `render_diagram` service that partner sites call |
@@ -98,12 +99,15 @@ the checklist, and when the visitor asks it to draw the answer, it calls Sketch 
   card's token estimate.
 - **What comes back.** A share link that opens the diagram on Sketch Desk. The coach pins it to the question with
   `pin_diagram`. The page decodes the link first and refuses one that does not open a diagram, so a link the model
-  copied with a mistake is never pinned.
+  copied with a mistake is never pinned. It then draws the diagram on the page from the link itself, with copies of
+  Sketch Desk's board, layout, routing and renderer modules in `design-drill/js/sketch-desk/`. After changing the
+  originals, run `npm run copy:sketch`; a test fails when the copies differ.
+- **Reload.** Notes and diagrams stay in the tab's `sessionStorage`. Links are checked again when they come back.
 - **Its actions:** `get_drill_state` (read), `pick_question` and `pin_diagram` (writes the visitor can undo: switch back,
   or Remove). It has no irreversible action. Its bridge shares nothing.
 - **Build and deploy.** `npm run build:drill` regenerates its network and discovery files. It is the Vercel project
   `design-drill`, with Root Directory `design-drill`, so pushes to `main` deploy it from Git.
-- The judges' Stage 1 check passes on it too (22 Dec 2026), including P5: the page asks before it contacts a partner.
+- The judges' Stage 1 check passes on it too (24 Dec 2026), including P5: the page asks before it contacts a partner.
 
 ## Run it locally
 
@@ -153,7 +157,7 @@ npm run conformance:local
 `npm run build:network-check` only reports problems. `npm run serve` serves `site/` with the CORS headers partner sites need.
 `npm run conformance:local` runs the judges' check against that local server (it needs Chrome).
 
-Last result (23 Dec 2026, spec repo `6d14439`): **`Result: PASS`** on the local build, on https://sketch-desk.vercel.app/ and on https://design-drill-one.vercel.app/ (every check passes there, HTTPS included). S2 warned only because the local
+Last result (24 Dec 2026, spec repo `287d599`): **`Result: PASS`** on the local build, on https://sketch-desk.vercel.app/ and on https://design-drill-one.vercel.app/ (every check passes there, HTTPS included). S2 warned only because the local
 server uses http, and the real-model request was skipped because no `CONFORMANCE_OTARI_API_KEY` was set.
 
 The same commands, spelled out:
