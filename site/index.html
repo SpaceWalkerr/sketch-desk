@@ -5,6 +5,13 @@
     <meta name="viewport" content="width=device-width, initial-scale=1">
     <title>Sketch Desk: the whiteboard AI agents can draw on</title>
     <meta name="description" content="Sketch Desk is an open agentic website: describe a system and its agents draw the architecture diagram on a live whiteboard, review it for risks, and share it as a link. Other agentic websites can call it to draw diagrams for their own visitors.">
+    <meta property="og:type" content="website">
+    <meta property="og:url" content="https://sketch-desk.vercel.app/">
+    <meta property="og:title" content="Sketch Desk: the whiteboard AI agents can draw on">
+    <meta property="og:description" content="Describe a system and agents in your browser draw its architecture on a live board you can edit, review and share as a link.">
+    <meta property="og:image" content="https://sketch-desk.vercel.app/preview.png">
+    <meta property="og:image:alt" content="A URL shortener architecture diagram on the Sketch Desk board">
+    <meta name="twitter:card" content="summary_large_image">
     <link rel="icon" href="favicon.svg" type="image/svg+xml">
     <link rel="stylesheet" href="styles.css">
     <script type="module" src="js/app.js"></script>
@@ -136,6 +143,7 @@
         <h2 id="builders-heading">For agent builders: let your site draw diagrams</h2>
         <p>Sketch Desk is an <a href="https://github.com/cognizant-ai-labs/agentic-web">open agentic website</a>. Add its network URL to your agent's <code>tools</code> and its origin to your <code>allowed_peers</code>, and your visitors' agents can ask it for a diagram. It runs in your visitor's browser, on your visitor's model, after they agree on a consent card, and answers with a link that opens the diagram here.</p>
         <pre><code id="network-url">https://&lt;this site&gt;/sketch_desk</code></pre>
+        <p>See it working: <a href="https://design-drill-one.vercel.app/">Design Drill</a>, an interview-practice site on its own origin, asks Sketch Desk to draw its visitors' answers.</p>
         <p>Public files: <a href="agent-manifest.json">agent-manifest.json</a> · <a href="sketch_desk.network.json">sketch_desk.network.json</a> · <a href="links.json">links.json</a>. Shared with every site: one read, <code>render_diagram</code>, which turns nodes and arrows into a share link and Mermaid text. It sees nothing from this page.</p>
       </section>
     </main>
